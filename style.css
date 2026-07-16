@@ -1,0 +1,108 @@
+/* Base CSS Variables for Themes */
+:root {
+    --bg-app: #0b0f19;
+    --bg-card: #111827;
+    --bg-sidebar: #0f1322;
+    --border-color: #1f2937;
+    --accent-color: #6366f1;
+    --accent-hover: #4f46e5;
+}
+
+/* Custom Preset Themes applied via JS */
+body.theme-saru-dark {
+    --bg-app: #0b0f19;
+    --bg-card: #111827;
+    --bg-sidebar: #0f1322;
+    --border-color: #1f2937;
+    --accent-color: #6366f1;
+    --accent-hover: #4f46e5;
+}
+
+body.theme-midnight {
+    --bg-app: #020617;
+    --bg-card: #0f172a;
+    --bg-sidebar: #030712;
+    --border-color: #1e293b;
+    --accent-color: #3b82f6;
+    --accent-hover: #2563eb;
+}
+
+body.theme-crimson {
+    --bg-app: #140505;
+    --bg-card: #1c0a0a;
+    --bg-sidebar: #0a0202;
+    --border-color: #2d1212;
+    --accent-color: #dc2626;
+    --accent-hover: #b91c1c;
+}
+
+body.theme-forest {
+    --bg-app: #060d0a;
+    --bg-card: #0d1a14;
+    --bg-sidebar: #030705;
+    --border-color: #142d20;
+    --accent-color: #10b981;
+    --accent-hover: #059669;
+}
+
+/* Apply CSS Variables to Elements */
+body {
+    background-color: var(--bg-app) !important;
+}
+
+.bg-theme-app { background-color: var(--bg-app); }
+.bg-theme-card { background-color: var(--bg-card); }
+.bg-theme-sidebar { background-color: var(--bg-sidebar); }
+.border-theme { border-color: var(--border-color); }
+.text-theme-accent { color: var(--accent-color); }
+.bg-theme-accent { background-color: var(--accent-color); }
+.bg-theme-accent:hover { background-color: var(--accent-hover); }
+
+@keyframes spin-slow {
+    from { transform: rotate(0deg); }
+    to { transform: rotate(360deg); }
+}
+
+.animate-spin-slow {
+    animation: spin-slow 20s linear infinite;
+}
+
+.pixelated {
+    image-rendering: pixelated;
+    image-rendering: crisp-edges;
+}
+
+/* Scrollbars */
+::-webkit-scrollbar {
+    width: 6px;
+    height: 6px;
+}
+::-webkit-scrollbar-track {
+    background: transparent;
+}
+::-webkit-scrollbar-thumb {
+    background-color: var(--border-color);
+    border-radius: 9999px;
+}
+::-webkit-scrollbar-thumb:hover {
+    background-color: var(--accent-color);
+}
+
+.scrollbar-none::-webkit-scrollbar {
+    display: none;
+}
+
+.modal-pop {
+    animation: scaleUp 0.15s cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
+}
+
+@keyframes scaleUp {
+    from {
+        transform: scale(0.95);
+        opacity: 0;
+    }
+    to {
+        transform: scale(1);
+        opacity: 1;
+    }
+}

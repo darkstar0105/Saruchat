@@ -1,0 +1,365 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Saru - Multiplayer Creative Space</title>
+    <link rel="icon" type="image/png" href="pixil-frame-0.png">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/phaser/3.60.0/phaser.min.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-app.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-auth.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-database.js"></script>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body id="app-body" class="theme-saru-dark text-gray-100 font-sans h-screen overflow-hidden select-none transition-all duration-300">
+
+    <audio id="bgm-player" loop></audio>
+
+    <div id="auth-portal" class="fixed inset-0 z-50 bg-theme-app flex items-center justify-center p-4">
+        <div class="bg-theme-card border border-theme p-8 rounded-2xl max-w-md w-full space-y-6 shadow-2xl text-center">
+            <img src="pixil-frame-0.png" class="w-16 h-16 mx-auto animate-spin-slow pixelated" alt="Saru Logo">
+            <div>
+                <h2 id="auth-title" class="text-xl font-bold tracking-wide text-white">Sign In to Saru</h2>
+                <p id="auth-subtitle" class="text-xs text-gray-500 mt-1">Access your multiplayer creative space</p>
+            </div>
+            
+            <form id="auth-form" class="space-y-4 text-left">
+                <div id="username-field-container" class="space-y-1.5 hidden">
+                    <label class="text-[10px] font-bold text-gray-400 uppercase tracking-wider">Username</label>
+                    <input type="text" id="auth-username" placeholder="e.g., PixelHero" class="w-full bg-theme-app border border-theme px-3 py-2 rounded-xl text-sm outline-none focus:border-indigo-500 text-white transition-all">
+                </div>
+
+                <div class="space-y-1.5">
+                    <label class="text-[10px] font-bold text-gray-400 uppercase tracking-wider">Email Address</label>
+                    <input type="email" id="auth-email" required placeholder="yourname@domain.com" class="w-full bg-theme-app border border-theme px-3 py-2 rounded-xl text-sm outline-none focus:border-indigo-500 text-white transition-all">
+                </div>
+                
+                <div class="space-y-1.5">
+                    <label class="text-[10px] font-bold text-gray-400 uppercase tracking-wider">Password</label>
+                    <input type="password" id="auth-password" required placeholder="••••••••" class="w-full bg-theme-app border border-theme px-3 py-2 rounded-xl text-sm outline-none focus:border-indigo-500 text-white transition-all">
+                </div>
+
+                <p id="auth-error-msg" class="hidden text-xs text-rose-500 font-semibold bg-rose-950/30 border border-rose-900/30 p-2.5 rounded-xl"></p>
+                
+                <button type="submit" id="auth-submit-btn" class="w-full bg-theme-accent text-white py-2.5 rounded-xl text-xs font-bold tracking-wide transition-all shadow-lg">Sign In</button>
+            </form>
+            
+            <button id="auth-toggle-btn" class="text-xs text-gray-400 hover:text-white transition-colors">Need an account? Sign Up</button>
+        </div>
+    </div>
+
+    <div id="tutorial-overlay" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-xs flex items-center justify-center p-4">
+        <div class="bg-theme-card border border-theme p-6 rounded-2xl max-w-sm w-full space-y-4 text-center shadow-2xl relative">
+            <div id="tutorial-step-icon" class="text-4xl">🚀</div>
+            <h3 id="tutorial-step-title" class="text-base font-bold text-white tracking-wide">Welcome!</h3>
+            <p id="tutorial-step-desc" class="text-xs text-gray-400 leading-relaxed"></p>
+            <div class="flex items-center justify-between pt-2">
+                <span id="tutorial-step-indicator" class="text-[10px] font-bold text-gray-500">Step 1 of 4</span>
+                <button id="tutorial-next-btn" class="bg-theme-accent text-white px-4 py-1.5 rounded-lg text-xs font-semibold transition-colors">Next</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="main-app" class="hidden flex h-screen overflow-hidden bg-theme-app">
+        
+        <div id="guilds-sidebar" class="w-16 bg-theme-sidebar flex flex-col items-center py-3 space-y-2 border-r border-theme flex-shrink-0 z-20">
+            <button class="w-12 h-12 rounded-3xl bg-theme-accent/10 text-theme-accent hover:text-white flex items-center justify-center transition-all duration-300 relative group mb-1">
+                <img src="pixil-frame-0.png" class="w-7 h-7 pixelated" alt="Home">
+                <span class="absolute left-16 bg-theme-card text-white px-2 py-1 text-xs rounded shadow-md whitespace-nowrap opacity-0 group-hover:opacity-100 transition-opacity z-50">Global Home</span>
+            </button>
+            
+            <div class="w-8 h-[2px] bg-theme-card rounded"></div>
+            <div id="dynamic-servers-container" class="flex flex-col space-y-2 w-full items-center max-h-[calc(100vh-200px)] overflow-y-auto"></div>
+
+            <button id="create-server-trigger-btn" class="w-11 h-11 rounded-3xl bg-theme-card hover:bg-emerald-600 hover:rounded-2xl text-emerald-500 hover:text-white flex items-center justify-center transition-all duration-300 relative group" title="Create a Space">
+                <span class="text-xl font-bold">+</span>
+                <span class="absolute left-16 bg-theme-card text-white px-2 py-1 text-xs rounded shadow-md whitespace-nowrap opacity-0 group-hover:opacity-100 transition-opacity z-50">Add a Server</span>
+            </button>
+        </div>
+
+        <div id="server-sidebar" class="w-60 bg-theme-sidebar flex flex-col border-r border-theme flex-shrink-0 z-10">
+            <div class="h-12 border-b border-theme px-4 flex items-center justify-between shadow-xs">
+                <span id="active-server-display-name" class="font-bold text-sm truncate text-white">Saru Lobby</span>
+                <span class="text-xs text-theme-accent"><i class="fa-solid fa-circle-nodes"></i></span>
+            </div>
+
+            <div class="p-3 border-b border-theme">
+                <div class="flex items-center justify-between mb-2">
+                    <span class="text-[9px] font-bold text-gray-500 tracking-wider uppercase">Active Stories</span>
+                    <button onclick="openStoryCreator()" class="text-[10px] text-theme-accent hover:underline transition-colors" title="Post Story"><i class="fa-solid fa-circle-plus"></i> Add</button>
+                </div>
+                <div id="dynamic-stories-list" class="flex space-x-2 overflow-x-auto pb-1 scrollbar-none"></div>
+            </div>
+
+            <div class="flex-1 overflow-y-auto p-2 space-y-4">
+                <div>
+                    <span class="text-[9px] font-bold text-gray-550 tracking-wider uppercase px-2">Navigation Mode</span>
+                    <div class="space-y-0.5 mt-1">
+                        <button id="mode-toggle-btn" class="w-full text-left px-2 py-1.5 rounded-lg text-xs font-semibold text-gray-400 hover:text-white hover:bg-theme-card flex items-center justify-between transition-all">
+                            <span>🎮 Spatial Sandbox</span>
+                            <span class="text-[9px] bg-theme-accent/20 text-theme-accent px-1.5 py-0.5 rounded">BETA</span>
+                        </button>
+                    </div>
+                </div>
+
+                <div>
+                    <span class="text-[9px] font-bold text-gray-550 tracking-wider uppercase px-2">Active Travelers</span>
+                    <div id="friends-list" class="space-y-0.5 mt-1"></div>
+                </div>
+            </div>
+
+            <div class="bg-theme-sidebar p-3 flex items-center justify-between border-t border-theme">
+                <div class="flex items-center space-x-2.5 min-w-0">
+                    <div id="profile-badge" class="w-8 h-8 rounded-full bg-theme-accent flex items-center justify-center text-xs font-bold text-white relative flex-shrink-0">
+                        S
+                    </div>
+                    <div class="min-w-0">
+                        <p id="profile-display-name" class="text-xs font-bold truncate text-gray-100"></p>
+                        <p id="profile-status-text" class="text-[10px] truncate text-gray-500"></p>
+                    </div>
+                </div>
+                <div class="flex items-center space-x-1.5 text-gray-400 flex-shrink-0">
+                    <button id="open-settings-btn" class="hover:text-white text-xs p-1" title="User Settings"><i class="fa-solid fa-gear"></i></button>
+                    <button id="logout-btn" class="hover:text-rose-400 text-xs p-1" title="Disconnect"><i class="fa-solid fa-right-from-bracket"></i></button>
+                </div>
+            </div>
+        </div>
+
+        <div class="flex-1 flex flex-col bg-theme-app relative">
+            <div class="h-12 bg-theme-app border-b border-theme px-4 flex items-center justify-between shadow-xs flex-shrink-0 z-10">
+                <div class="flex items-center space-x-2">
+                    <span class="text-gray-500 text-sm font-semibold">#</span>
+                    <span id="header-channel-name" class="font-bold text-xs text-white">global-lobby</span>
+                </div>
+                <div class="flex items-center space-x-4 text-xs text-gray-400">
+                    <span id="game-status-alert" class="hidden text-emerald-400 font-semibold animate-pulse"><i class="fa-solid fa-gamepad"></i> Playing Sandbox Game</span>
+                </div>
+            </div>
+
+            <div id="text-chat-view" class="flex-1 flex flex-col min-h-0">
+                <div id="chat-messages" class="flex-1 overflow-y-auto p-4 space-y-4"></div>
+            </div>
+
+            <div id="spatial-game-view" class="hidden flex-1 flex flex-col min-h-0 bg-black justify-center items-center p-4">
+                <div id="game-container" class="border border-theme rounded-2xl overflow-hidden shadow-2xl relative bg-black max-w-[600px] w-full aspect-[2/1]"></div>
+                <p class="text-[10px] text-gray-500 mt-2"><i class="fa-solid fa-circle-info"></i> Use Left, Right, and Up arrow keys to play!</p>
+            </div>
+
+            <div class="p-4 bg-theme-app border-t border-theme flex-shrink-0 relative">
+                <div id="custom-emoji-tray" class="hidden mb-3 bg-theme-card border border-theme rounded-xl p-3 shadow-2xl max-h-44 overflow-y-auto">
+                    <div class="flex items-center justify-between mb-2 pb-1.5 border-b border-theme">
+                        <span class="text-[10px] font-bold text-theme-accent uppercase tracking-wider">Your Uploaded Stickers</span>
+                        <button onclick="toggleStickerTray()" class="text-gray-500 hover:text-white text-xs"><i class="fa-solid fa-xmark"></i></button>
+                    </div>
+                    <div id="custom-emoji-list-panel" class="flex flex-wrap gap-2"></div>
+                </div>
+
+                <form id="chat-form" class="flex items-center space-x-3 bg-theme-card border border-theme rounded-xl px-4 py-2 focus-within:border-indigo-500 transition-all duration-300">
+                    <input type="text" id="chat-input" placeholder="Send a message..." class="flex-1 bg-transparent text-sm outline-none border-0 focus:ring-0 py-1.5" />
+                    <div class="flex items-center space-x-3 text-gray-400 flex-shrink-0">
+                        <button type="button" onclick="toggleStickerTray()" class="hover:text-white text-base transition-colors" title="My Stickers Drawer">
+                            <i class="fa-solid fa-face-smile"></i>
+                        </button>
+                        <button type="button" id="open-emoji-studio-btn" class="hover:text-theme-accent text-base transition-colors" title="Upload New Sticker">
+                            <i class="fa-solid fa-cloud-arrow-up"></i>
+                        </button>
+                        <button type="submit" class="bg-theme-accent text-white px-4 py-1.5 rounded-lg text-xs font-semibold transition-all shadow">Send</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <div id="create-server-modal" class="hidden fixed inset-0 z-50 bg-black/60 flex items-center justify-center p-4 backdrop-blur-xs">
+        <div class="bg-theme-card border border-theme p-6 rounded-2xl max-w-sm w-full space-y-4 modal-pop text-left">
+            <div>
+                <h3 class="text-base font-bold text-white tracking-wide">Create your Server</h3>
+                <p class="text-[11px] text-gray-400 mt-1">Set up a space where you can collaborate and chat in real-time.</p>
+            </div>
+            <form id="server-creation-form" class="space-y-4">
+                <div class="space-y-1.5">
+                    <label class="text-[10px] font-bold text-gray-400 uppercase tracking-wider">Server Name</label>
+                    <input type="text" id="new-server-name" required placeholder="My Pixel Hub" class="w-full bg-theme-app border border-theme px-3 py-2 rounded-xl text-sm outline-none focus:border-indigo-500 text-white">
+                </div>
+                <div class="flex space-x-3 pt-2">
+                    <button type="button" onclick="toggleModal('create-server-modal', false)" class="flex-1 bg-gray-800 hover:bg-gray-700 py-2 rounded-xl text-xs transition-colors">Cancel</button>
+                    <button type="submit" class="flex-1 bg-emerald-600 hover:bg-emerald-500 py-2 rounded-xl text-xs font-semibold text-white transition-all">Create Server</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <div id="settings-modal" class="hidden fixed inset-0 z-50 bg-black/75 flex items-center justify-center p-4 backdrop-blur-xs">
+        <div class="bg-theme-card border border-theme rounded-2xl max-w-4xl w-full h-[85vh] flex overflow-hidden modal-pop text-left shadow-2xl">
+            
+            <div class="w-56 bg-theme-sidebar border-r border-theme p-4 flex flex-col justify-between flex-shrink-0">
+                <div class="space-y-6">
+                    <div class="px-2">
+                        <span class="text-[10px] font-bold text-gray-500 uppercase tracking-wider">User Settings</span>
+                        <div class="mt-2.5 space-y-1">
+                            <button onclick="switchSettingsTab('account')" id="tab-btn-account" class="w-full text-left px-3 py-2 rounded-lg text-xs font-semibold bg-theme-accent text-white transition-all flex items-center space-x-2">
+                                <i class="fa-regular fa-user"></i> <span>My Account</span>
+                            </button>
+                            <button onclick="switchSettingsTab('badge')" id="tab-btn-badge" class="w-full text-left px-3 py-2 rounded-lg text-xs font-semibold text-gray-400 hover:text-white hover:bg-theme-app transition-all flex items-center space-x-2">
+                                <i class="fa-solid fa-palette"></i> <span>Pixel Badge</span>
+                            </button>
+                        </div>
+                    </div>
+
+                    <div class="px-2">
+                        <span class="text-[10px] font-bold text-gray-500 uppercase tracking-wider">App Settings</span>
+                        <div class="mt-2.5 space-y-1">
+                            <button onclick="switchSettingsTab('themes')" id="tab-btn-themes" class="w-full text-left px-3 py-2 rounded-lg text-xs font-semibold text-gray-400 hover:text-white hover:bg-theme-app transition-all flex items-center space-x-2">
+                                <i class="fa-solid fa-brush"></i> <span>Appearance & Themes</span>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="p-2 border-t border-theme">
+                    <button id="close-settings-btn" class="w-full bg-gray-800 hover:bg-gray-700 text-white py-2 rounded-xl text-xs font-bold transition-all">Close settings</button>
+                </div>
+            </div>
+
+            <div class="flex-1 bg-theme-card p-8 overflow-y-auto relative flex flex-col justify-between">
+                
+                <div class="space-y-8 flex-1">
+                    <div id="settings-tab-account" class="space-y-6">
+                        <div>
+                            <h3 class="text-lg font-bold text-white tracking-wide">Account Info</h3>
+                            <p class="text-xs text-gray-400">Manage your profile credentials and live details.</p>
+                        </div>
+
+                        <div class="space-y-4 bg-theme-app border border-theme p-4 rounded-xl">
+                            <div class="flex items-center justify-between pb-3 border-b border-theme/60">
+                                <div class="space-y-0.5">
+                                    <span class="text-[9px] font-bold text-gray-400 uppercase tracking-wider">Username</span>
+                                    <p id="settings-info-username" class="text-sm font-semibold text-white">Loading...</p>
+                                </div>
+                                <button onclick="editAccountField('username')" class="px-3 py-1.5 bg-gray-800 hover:bg-gray-700 rounded-lg text-xs font-bold text-white transition-all">Edit</button>
+                            </div>
+
+                            <div class="flex items-center justify-between pb-3 border-b border-theme/60">
+                                <div class="space-y-0.5">
+                                    <span class="text-[9px] font-bold text-gray-400 uppercase tracking-wider">Email Address</span>
+                                    <p id="settings-info-email" class="text-sm font-semibold text-white">Loading...</p>
+                                </div>
+                                <button onclick="editAccountField('email')" class="px-3 py-1.5 bg-gray-800 hover:bg-gray-700 rounded-lg text-xs font-bold text-white transition-all">Edit</button>
+                            </div>
+
+                            <div class="flex items-center justify-between">
+                                <div class="space-y-0.5">
+                                    <span class="text-[9px] font-bold text-gray-400 uppercase tracking-wider">Status Description</span>
+                                    <input type="text" id="input-status" class="bg-transparent border-0 outline-none text-sm font-semibold text-white w-full focus:ring-0 p-0" placeholder="Set a status description...">
+                                </div>
+                                <button onclick="document.getElementById('input-status').focus()" class="px-3 py-1.5 bg-gray-800 hover:bg-gray-700 rounded-lg text-xs font-bold text-white transition-all">Edit</button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div id="settings-tab-badge" class="space-y-6 hidden">
+                        <div>
+                            <h3 class="text-lg font-bold text-white tracking-wide">Draw Custom Profile Badge</h3>
+                            <p class="text-xs text-gray-400">Design your own pixel avatar artwork badge live.</p>
+                        </div>
+
+                        <div class="flex flex-col md:flex-row items-center gap-6 bg-theme-app border border-theme p-6 rounded-xl">
+                            <div id="pixel-grid-canvas-container" class="flex justify-center items-center"></div>
+                            <div class="flex flex-col space-y-4 flex-1 w-full">
+                                <span class="text-[10px] font-bold text-gray-400 uppercase tracking-wider">Palette selection</span>
+                                <div id="avatar-paint-palette" class="flex flex-wrap gap-1.5 bg-theme-card p-3 rounded-xl border border-theme"></div>
+                                <div class="flex space-x-3">
+                                    <button id="avatar-eraser-btn" onclick="setAvatarEraser()" class="px-4 py-2 rounded-lg bg-gray-800 hover:bg-gray-750 text-xs font-bold flex items-center space-x-1.5"><i class="fa-solid fa-eraser"></i> <span>Eraser</span></button>
+                                    <button onclick="clearAvatarGrid()" class="px-4 py-2 rounded-lg bg-rose-950/40 text-rose-400 hover:bg-rose-900/40 text-xs font-bold border border-rose-900/20">Clear Canvas</button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div id="settings-tab-themes" class="space-y-6 hidden">
+                        <div>
+                            <h3 class="text-lg font-bold text-white tracking-wide">Appearance & Themes</h3>
+                            <p class="text-xs text-gray-400 font-medium">Personalize your application display skin and interface color schemes.</p>
+                        </div>
+
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                            <div onclick="selectThemePreset('saru-dark')" class="border border-theme hover:border-indigo-500 bg-slate-950 p-4 rounded-xl cursor-pointer transition-all flex justify-between items-center">
+                                <div>
+                                    <p class="text-xs font-bold text-white">Saru Dark</p>
+                                    <p class="text-[10px] text-gray-500">The default deep midnight experience</p>
+                                </div>
+                                <span class="w-3.5 h-3.5 rounded-full bg-indigo-600"></span>
+                            </div>
+
+                            <div onclick="selectThemePreset('midnight')" class="border border-theme hover:border-blue-500 bg-[#020617] p-4 rounded-xl cursor-pointer transition-all flex justify-between items-center">
+                                <div>
+                                    <p class="text-xs font-bold text-white">Midnight Ocean</p>
+                                    <p class="text-[10px] text-gray-500">Deep obsidian depths with royal blue accents</p>
+                                </div>
+                                <span class="w-3.5 h-3.5 rounded-full bg-blue-600"></span>
+                            </div>
+
+                            <div onclick="selectThemePreset('crimson')" class="border border-theme hover:border-red-500 bg-[#140505] p-4 rounded-xl cursor-pointer transition-all flex justify-between items-center">
+                                <div>
+                                    <p class="text-xs font-bold text-white">Crimson Ash</p>
+                                    <p class="text-[10px] text-gray-400">Charcoal core highlighted by sharp hot red accents</p>
+                                </div>
+                                <span class="w-3.5 h-3.5 rounded-full bg-red-600"></span>
+                            </div>
+
+                            <div onclick="selectThemePreset('forest')" class="border border-theme hover:border-emerald-500 bg-[#060d0a] p-4 rounded-xl cursor-pointer transition-all flex justify-between items-center">
+                                <div>
+                                    <p class="text-xs font-bold text-white">Forest Glow</p>
+                                    <p class="text-[10px] text-gray-500">Nature-centric interface with emerald nodes</p>
+                                </div>
+                                <span class="w-3.5 h-3.5 rounded-full bg-emerald-600"></span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="mt-6 pt-4 border-t border-theme flex justify-end space-x-3">
+                    <button id="save-profile-btn" class="bg-theme-accent text-white px-5 py-2.5 rounded-xl text-xs font-bold transition-all shadow-lg">Save Settings</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div id="emoji-studio-modal" class="hidden fixed inset-0 z-50 bg-black/60 flex items-center justify-center p-4 backdrop-blur-xs">
+        <div class="bg-theme-card border border-theme p-6 rounded-2xl max-w-sm w-full space-y-4 modal-pop text-left">
+            <div class="text-center">
+                <h3 class="text-base font-bold text-white tracking-wide">Sticker Studio</h3>
+                <p class="text-[11px] text-gray-400 mt-0.5">Upload any custom asset file directly</p>
+            </div>
+
+            <div id="sticker-drop-zone" class="border-2 border-dashed border-theme hover:border-indigo-500 rounded-2xl bg-theme-app p-6 text-center cursor-pointer transition-colors duration-300 flex flex-col items-center justify-center min-h-[140px]">
+                <input type="file" id="sticker-file-input" accept="image/*" class="hidden" />
+                <div id="uploader-prompt" class="space-y-2">
+                    <span class="text-3xl text-gray-500"><i class="fa-regular fa-image"></i></span>
+                    <p class="text-xs text-gray-300 font-medium">Click or Drag Image Here</p>
+                </div>
+                <div id="uploader-preview-container" class="hidden w-24 h-24 relative">
+                    <img id="uploader-preview" class="w-full h-full object-contain rounded-lg" />
+                    <button type="button" id="clear-upload-btn" class="absolute -top-2 -right-2 bg-rose-600 text-white rounded-full w-5 h-5 flex items-center justify-center text-[10px] font-bold shadow hover:bg-rose-500">✕</button>
+                </div>
+            </div>
+
+            <div class="flex space-x-3">
+                <button onclick="toggleModal('emoji-studio-modal', false)" class="flex-1 bg-gray-800 hover:bg-gray-700 py-2 rounded-xl text-xs">Cancel</button>
+                <button id="save-uploaded-sticker-btn" class="flex-1 bg-theme-accent py-2 rounded-xl text-xs font-semibold text-white opacity-50 cursor-not-allowed" disabled>Add to Tray</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="horror-egg-modal" class="hidden fixed inset-0 z-[100] bg-black flex items-center justify-center">
+        <div class="w-full h-full max-w-4xl max-h-[80vh] flex flex-col justify-center items-center relative p-4 bg-black">
+            <video id="egg-video-player" class="w-full h-full object-contain bg-black shadow-2xl" src="filehorror.mp4" playsinline preload="auto"></video>
+            <button id="close-egg-video-btn" class="absolute top-4 right-4 bg-white/10 hover:bg-white/20 text-white border border-white/20 px-4 py-2 rounded-xl text-xs transition-colors font-semibold shadow-lg">Close Screen</button>
+        </div>
+    </div>
+
+    <script src="app.js"></script>
+</body>
+</html>
