@@ -471,6 +471,7 @@ function selectThemePreset(themeId) {
     applySelectedThemeOnUI(themeId);
 }
 
+// Helper to keep CSS visual state updated on demand
 function applySelectedThemeOnUI(themeId) {
     const body = document.getElementById("app-body");
     // Strip active theme variations
@@ -596,9 +597,8 @@ function triggerVideoEasterEgg() {
     
     eggModal.classList.remove("hidden");
     
-    // Updated: Point directly to the true double-extension file name: "filehorror.mp4.mp4"
-    // Also, append '#t=0.1' to force browser rendering pipelines to paint the first frame.
-    videoPlayer.src = "filehorror.mp4.mp4#t=0.1";
+    // Updated: Pointed directly to your custom Discord CDN Link
+    videoPlayer.src = "https://cdn.discordapp.com/attachments/1489739985665134592/1527304503169253396/filehorror.mp4.mp4?ex=6a5a2ca9&is=6a58db29&hm=c88f6f990502ad90615fa39c120029b4e47dbe74c06170f4d2c119d88ff5558b&";
     
     videoPlayer.currentTime = 0;
     videoPlayer.load();
